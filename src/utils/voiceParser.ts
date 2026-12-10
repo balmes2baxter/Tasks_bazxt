@@ -182,6 +182,10 @@ export function parseVoiceInput(
         'gi'
       ),
       ' | '
+    )
+    .replace(
+      /\s+y\s+(?=[^|,.;]{1,35}\b(?:pag[oó]|transfiri[oó]|consign[oó]|abon[oó]|cancel[oó]|cobr[eé]|factur[oó])\b)/gi,
+      ' | '
     );
 
   const rawSegments = normalized
