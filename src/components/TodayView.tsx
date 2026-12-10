@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { AppState, SimpleTab, SimpleTask, TaskCategory } from '../types';
 import { formatCOP, formatMonthLabel, todayISO, uid } from '../utils/format';
+import { VoiceDayChat } from './VoiceDayChat';
 
 interface TodayViewProps {
   state: AppState;
@@ -154,6 +155,9 @@ export function TodayView({ state, setState, onGoPayments, onToast }: TodayViewP
 
   return (
     <div className="space-y-5">
+      {/* First Thing of the Day: Voice Chat to capture & enlist everything */}
+      <VoiceDayChat state={state} setState={setState} onToast={onToast} />
+
       {/* Top Row: Target del Mes + Tu Ganancia del Mes */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Monthly Target Card */}
