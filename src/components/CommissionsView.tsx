@@ -451,27 +451,28 @@ export function CommissionsView({ state, setState, onToast }: CommissionsViewPro
                 required
               />
 
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder="Cód. OS (opcional)"
-                  className="flex-1 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                />
+              <input
+                type="text"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="Código OS Anexo 1 (opcional)"
+                className="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs text-slate-900 dark:text-white"
+              />
+
+              <div className="sm:col-span-2 grid grid-cols-2 gap-2.5">
                 <input
                   type="date"
                   value={closeDate}
                   onChange={(e) => setCloseDate(e.target.value)}
-                  className="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-2 text-xs text-slate-800 dark:text-slate-100"
+                  className="w-full min-w-0 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs text-slate-800 dark:text-slate-100"
                 />
                 <select
                   value={cutoff}
                   onChange={(e) => setCutoff(e.target.value as 'Q1' | 'Q2')}
-                  className="rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100"
+                  className="w-full min-w-0 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100"
                 >
-                  <option value="Q1">Q1</option>
-                  <option value="Q2">Q2</option>
+                  <option value="Q1">Corte Q1 (días 1–15)</option>
+                  <option value="Q2">Corte Q2 (días 16–fin)</option>
                 </select>
               </div>
             </div>
