@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from '../types';
 import { createInitialState } from '../data/seed';
 
-const STORAGE_KEY = 'vendix_focus_state_v1';
+const STORAGE_KEY = 'vendix_focus_simple_v2';
 
 function loadState(): AppState {
   try {
@@ -13,8 +13,8 @@ function loadState(): AppState {
     return {
       ...defaults,
       ...parsed,
-      monthlyGoal: { ...defaults.monthlyGoal, ...(parsed.monthlyGoal || {}) },
-      quickss: { ...defaults.quickss, ...(parsed.quickss || {}) },
+      target: { ...defaults.target, ...(parsed.target || {}) },
+      contract: { ...defaults.contract, ...(parsed.contract || {}) },
     };
   } catch {
     return createInitialState();
@@ -28,7 +28,7 @@ export function useAppStore() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // ignore storage quota errors
+      // ignore quota errors
     }
   }, [state]);
 
@@ -46,7 +46,7 @@ export function useAppStore() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `vendix-focus-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `vendix-focus-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -62,8 +62,8 @@ export function useAppStore() {
       setState({
         ...defaults,
         ...parsed,
-        monthlyGoal: { ...defaults.monthlyGoal, ...(parsed.monthlyGoal || {}) },
-        quickss: { ...defaults.quickss, ...(parsed.quickss || {}) },
+        target: { ...defaults.target, ...(parsed.target || {}) },
+        contract: { ...defaults.contract, ...(parsed.contract || {}) },
       });
       return true;
     } catch {
@@ -71,9 +71,5 @@ export function useAppStore() {
     }
   };
 
-  const resetDemo = () => {
-    setState(createInitialState());
-  };
-
-  return { state, setState, exportBackup, importBackup, resetDemo };
+  return { state, setState, exportBackup, importBackup };
 }
