@@ -304,7 +304,7 @@ export async function syncDiffToCloud(
   prev: CloudStateSlice,
   next: CloudStateSlice
 ): Promise<void> {
-  const ops: Promise<unknown>[] = [];
+  const ops: PromiseLike<unknown>[] = [];
 
   if (
     JSON.stringify(prev.target) !== JSON.stringify(next.target) ||
