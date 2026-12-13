@@ -1,10 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from '../types';
 import { createInitialState } from '../data/seed';
+import {
+  CloudStateSlice,
+  fetchCloudState,
+  pushFullStateToCloud,
+  syncDiffToCloud,
+} from '../lib/cloudSync';
 
 const STORAGE_KEY = 'vendix_focus_simple_v2';
 
-function loadState(): AppState {
+export type SyncStatus = 'syncing' | 'saved' | 'offline' | 'error';
+
+function loadLocalState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createInitialState();
@@ -21,15 +29,136 @@ function loadState(): AppState {
   }
 }
 
-export function useAppStore() {
-  const [state, setState] = useState<AppState>(() => loadState());
+function toCloudSlice(s: AppState): CloudStateSlice {
+  return {
+    target: s.target,
+    contract: s.contract,
+    tasks: s.tasks,
+    notes: s.notes,
+    payments: s.payments,
+    transport: s.transport,
+    clients: s.clients,
+  };
+}
 
+export function useAppStore() {
+  const [state, setState] = useState<AppState>(() => loadLocalState());
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('syncing');
+
+  const cloudReadyRef = useRef(false);
+  const lastSyncedRef = useRef<CloudStateSlice>(toCloudSlice(state));
+  const suppressNextPushRef = useRef(false);
+  const debounceTimerRef = useRef<number | null>(null);
+
+  const pullFromCloud = useCallback(async (seedIfEmpty = false) => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setSyncStatus('offline');
+      return false;
+    }
+    setSyncStatus('syncing');
+    try {
+      const remote = await fetchCloudState();
+      if (remote) {
+        suppressNextPushRef.current = true;
+        lastSyncedRef.current = remote;
+        setState((prev) => ({
+          ...prev,
+          ...remote,
+        }));
+        cloudReadyRef.current = true;
+        setSyncStatus('saved');
+        return true;
+      }
+
+      if (seedIfEmpty) {
+        const currentSlice = lastSyncedRef.current;
+        await pushFullStateToCloud(currentSlice);
+        cloudReadyRef.current = true;
+        setSyncStatus('saved');
+        return true;
+      }
+
+      cloudReadyRef.current = true;
+      setSyncStatus('saved');
+      return true;
+    } catch {
+      setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error');
+      return false;
+    }
+  }, []);
+
+  // Initial load from Supabase on mount
+  useEffect(() => {
+    void pullFromCloud(true);
+  }, [pullFromCloud]);
+
+  // Re-pull when returning to tab or reconnecting
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && cloudReadyRef.current) {
+        void pullFromCloud(false);
+      }
+    };
+    const onOnline = () => {
+      void pullFromCloud(false);
+    };
+    const onOffline = () => setSyncStatus('offline');
+
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [pullFromCloud]);
+
+  // Persist locally & push diffs to Supabase
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // ignore quota errors
     }
+
+    if (suppressNextPushRef.current) {
+      suppressNextPushRef.current = false;
+      return;
+    }
+
+    if (!cloudReadyRef.current) {
+      lastSyncedRef.current = toCloudSlice(state);
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setSyncStatus('offline');
+      return;
+    }
+
+    if (debounceTimerRef.current) {
+      window.clearTimeout(debounceTimerRef.current);
+    }
+
+    const nextSlice = toCloudSlice(state);
+    setSyncStatus('syncing');
+
+    debounceTimerRef.current = window.setTimeout(async () => {
+      try {
+        await syncDiffToCloud(lastSyncedRef.current, nextSlice);
+        lastSyncedRef.current = nextSlice;
+        setSyncStatus('saved');
+      } catch {
+        setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error');
+      }
+    }, 280);
+
+    return () => {
+      if (debounceTimerRef.current) {
+        window.clearTimeout(debounceTimerRef.current);
+      }
+    };
   }, [state]);
 
   useEffect(() => {
@@ -59,17 +188,25 @@ export function useAppStore() {
         return false;
       }
       const defaults = createInitialState();
-      setState({
+      const merged: AppState = {
         ...defaults,
         ...parsed,
         target: { ...defaults.target, ...(parsed.target || {}) },
         contract: { ...defaults.contract, ...(parsed.contract || {}) },
-      });
+      };
+      setState(merged);
       return true;
     } catch {
       return false;
     }
   };
 
-  return { state, setState, exportBackup, importBackup };
+  return {
+    state,
+    setState,
+    syncStatus,
+    refreshFromCloud: () => pullFromCloud(false),
+    exportBackup,
+    importBackup,
+  };
 }

@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckSquare,
+  Cloud,
+  CloudOff,
   Download,
   Moon,
+  RefreshCw,
   Smartphone,
   Store,
   Sun,
@@ -27,7 +30,8 @@ const TABS: { key: SimpleTab; label: string; icon: React.ComponentType<{ classNa
 ];
 
 export default function App() {
-  const { state, setState, exportBackup, importBackup } = useAppStore();
+  const { state, setState, syncStatus, refreshFromCloud, exportBackup, importBackup } =
+    useAppStore();
   const [activeTab, setActiveTab] = useState<SimpleTab>('hoy');
   const [prefillConcept, setPrefillConcept] = useState('');
   const [toast, setToast] = useState<string | null>(null);
@@ -119,6 +123,37 @@ export default function App() {
 
           {/* Right Quick Actions */}
           <div className="flex items-center gap-1.5">
+            <button
+              onClick={async () => {
+                const ok = await refreshFromCloud();
+                showToast(ok ? 'Sincronizado con Supabase' : 'Sin conexión a Supabase');
+              }}
+              title="Estado de guardado en Supabase (clic para sincronizar)"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                syncStatus === 'saved'
+                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                  : syncStatus === 'syncing'
+                    ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                    : 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
+              }`}
+            >
+              {syncStatus === 'syncing' ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              ) : syncStatus === 'saved' ? (
+                <Cloud className="w-3.5 h-3.5" />
+              ) : (
+                <CloudOff className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden md:inline">
+                {syncStatus === 'syncing'
+                  ? 'Guardando…'
+                  : syncStatus === 'saved'
+                    ? 'Nube OK'
+                    : syncStatus === 'offline'
+                      ? 'Offline'
+                      : 'Reintentar'}
+              </span>
+            </button>
             {installPrompt && (
               <button
                 onClick={handleInstall}
