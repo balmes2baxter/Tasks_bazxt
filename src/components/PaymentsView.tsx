@@ -21,6 +21,10 @@ import {
   todayISO,
   uid,
 } from '../utils/format';
+import {
+  PRODUCTION_APP_URL,
+  sendCallMeBotAutoWhatsApp,
+} from '../utils/notifications';
 
 interface PaymentsViewProps {
   state: AppState;
@@ -119,6 +123,21 @@ export function PaymentsView({
       ...prev,
       payments: [entry, ...prev.payments],
     }));
+
+    if (
+      state.notifications.autoWhatsappOnPayment &&
+      state.notifications.whatsappPhone &&
+      state.notifications.callmebotApikey
+    ) {
+      const nextTotal = totals.earned + preview.commission;
+      const msg = `💰 *Nuevo pago · Vendix Focus*\n\n• *Cliente:* ${entry.concept}\n• *Pagó:* ${formatCOP(entry.grossAmount)}${entry.includesIva ? ` (neto ${formatCOP(entry.netAmount)})` : ''}\n• *Tu ganancia (${entry.rate}%):* ${formatCOP(entry.commission)}\n• *Acumulado mes:* ${formatCOP(nextTotal)} / ${formatCOP(monthlyCap)}\n• *Corte:* ${entry.cutoff} · Causa ${formatShortDate(previewCausacion)}\n\n👉 ${PRODUCTION_APP_URL}`;
+      void sendCallMeBotAutoWhatsApp(
+        state.notifications.whatsappPhone,
+        state.notifications.callmebotApikey,
+        msg
+      );
+    }
+
     setConcept('');
     setAmountRaw('');
     onToast(`Pago registrado · Tu ganancia: ${formatCOP(preview.commission)}`);

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Bell,
   CheckSquare,
   Cloud,
   CloudOff,
@@ -17,6 +18,9 @@ import { useAppStore } from './store/useAppStore';
 import { TodayView } from './components/TodayView';
 import { PaymentsView } from './components/PaymentsView';
 import { ClientsView } from './components/ClientsView';
+import { NotificationsModal } from './components/NotificationsModal';
+import { todayISO } from './utils/format';
+import { triggerLocalPhoneNotification } from './utils/notifications';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -35,8 +39,45 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<SimpleTab>('hoy');
   const [prefillConcept, setPrefillConcept] = useState('');
   const [toast, setToast] = useState<string | null>(null);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Daily local reminder check when browser notifications are enabled
+  useEffect(() => {
+    if (!state.notifications.browserAlertsEnabled) return;
+    const checkReminder = () => {
+      const today = todayISO();
+      if (state.notifications.lastReminderDate === today) return;
+      const [hStr, mStr] = (state.notifications.dailyReminderTime || '08:00').split(':');
+      const now = new Date();
+      if (
+        now.getHours() > Number(hStr) ||
+        (now.getHours() === Number(hStr) && now.getMinutes() >= Number(mStr))
+      ) {
+        const pending = state.tasks.filter((t) => !t.done).length;
+        void triggerLocalPhoneNotification(
+          'Vendix Focus · Plan de hoy',
+          pending > 0
+            ? `Tienes ${pending} tareas pendientes. Entra para tachar o dictar por voz.`
+            : 'Entra y dicta tu plan de hoy por voz.'
+        );
+        setState((prev) => ({
+          ...prev,
+          notifications: { ...prev.notifications, lastReminderDate: today },
+        }));
+      }
+    };
+    checkReminder();
+    const id = window.setInterval(checkReminder, 60_000);
+    return () => window.clearInterval(id);
+  }, [
+    state.notifications.browserAlertsEnabled,
+    state.notifications.dailyReminderTime,
+    state.notifications.lastReminderDate,
+    state.tasks,
+    setState,
+  ]);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -164,6 +205,16 @@ export default function App() {
               </button>
             )}
             <button
+              onClick={() => setNotifOpen(true)}
+              title="Notificaciones al teléfono y WhatsApp"
+              className="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              <Bell className="w-4 h-4" />
+              {(state.notifications.whatsappPhone || state.notifications.browserAlertsEnabled) && (
+                <span className="w-2 h-2 rounded-full bg-emerald-500 absolute top-1.5 right-1.5" />
+              )}
+            </button>
+            <button
               onClick={() =>
                 setState((prev) => ({ ...prev, theme: prev.theme === 'dark' ? 'light' : 'dark' }))
               }
@@ -251,6 +302,14 @@ export default function App() {
         accept="application/json"
         onChange={handleImport}
         className="hidden"
+      />
+
+      <NotificationsModal
+        open={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        state={state}
+        setState={setState}
+        onToast={showToast}
       />
 
       {toast && (

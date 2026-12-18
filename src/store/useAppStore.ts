@@ -23,6 +23,7 @@ function loadLocalState(): AppState {
       ...parsed,
       target: { ...defaults.target, ...(parsed.target || {}) },
       contract: { ...defaults.contract, ...(parsed.contract || {}) },
+      notifications: { ...defaults.notifications, ...(parsed.notifications || {}) },
     };
   } catch {
     return createInitialState();
@@ -193,6 +194,7 @@ export function useAppStore() {
         ...parsed,
         target: { ...defaults.target, ...(parsed.target || {}) },
         contract: { ...defaults.contract, ...(parsed.contract || {}) },
+        notifications: { ...defaults.notifications, ...(parsed.notifications || {}) },
       };
       setState(merged);
       return true;

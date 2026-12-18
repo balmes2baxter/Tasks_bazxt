@@ -74,6 +74,15 @@ export interface ContractConfig {
   anexo3Ok: boolean;
 }
 
+export interface NotificationConfig {
+  whatsappPhone: string;
+  callmebotApikey: string;
+  autoWhatsappOnPayment: boolean;
+  browserAlertsEnabled: boolean;
+  dailyReminderTime: string; // "08:00"
+  lastReminderDate?: string;
+}
+
 export type SimpleTab = 'hoy' | 'pagos' | 'clientes';
 
 export interface AppState {
@@ -86,4 +95,5 @@ export interface AppState {
   transport: TransportItem[];
   clients: SimpleClient[];
   contract: ContractConfig;
+  notifications: NotificationConfig;
 }

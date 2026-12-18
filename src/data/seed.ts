@@ -85,5 +85,12 @@ export function createInitialState(): AppState {
       anexo2Ok: false,
       anexo3Ok: false,
     },
+    notifications: {
+      whatsappPhone: '',
+      callmebotApikey: '',
+      autoWhatsappOnPayment: true,
+      browserAlertsEnabled: false,
+      dailyReminderTime: '08:00',
+    },
   };
 }
